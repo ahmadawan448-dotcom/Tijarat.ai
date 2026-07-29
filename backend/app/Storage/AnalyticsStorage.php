@@ -7,9 +7,10 @@ namespace TijaratAI\Storage;
 use Throwable;
 use TijaratAI\Config\Config;
 use TijaratAI\Security\PrivatePathGuard;
+use TijaratAI\Storage\AnalyticsStorageInterface;
 use TijaratAI\Security\SafeLogger;
 
-final class AnalyticsStorage
+final class AnalyticsStorage implements AnalyticsStorageInterface
 {
     private const ALLOWED_EVENTS = [
         'chat_started',
@@ -55,15 +56,31 @@ final class AnalyticsStorage
             ];
             $line = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
             $path = $this->pathGuard->jsonlPath($configuredPath);
-            $handle = @fopen($path, 'ab');
+            if (is_dir($path)) {
+                throw new \RuntimeException('path_is_directory');
+            }
+
+            $handle = @fopen($path, 'c+b');
             if ($handle === false) throw new \RuntimeException('open_failed');
+            $locked = false;
+            $recordStart = 0;
             try {
-                if (!flock($handle, LOCK_EX)) throw new \RuntimeException('lock_failed');
-                if (fwrite($handle, $line) !== strlen($line) || !fflush($handle)) {
+                $locked = flock($handle, LOCK_EX);
+                if (!$locked) throw new \RuntimeException('lock_failed');
+                if (fseek($handle, 0, SEEK_END) !== 0) throw new \RuntimeException('seek_failed');
+                $recordStart = ftell($handle);
+                if (!is_int($recordStart)) throw new RuntimeException('position_failed');
+                if ($this->writeAll($handle, $line) !== strlen($line) || !fflush($handle)) {
                     throw new \RuntimeException('write_failed');
                 }
-                flock($handle, LOCK_UN);
+            } catch (Throwable $exception) {
+                if (is_resource($handle)) {
+                    @ftruncate($handle, $recordStart);
+                    @fflush($handle);
+                }
+                throw $exception;
             } finally {
+                if ($locked) flock($handle, LOCK_UN);
                 fclose($handle);
             }
             @chmod($path, 0640);
@@ -108,5 +125,17 @@ final class AnalyticsStorage
             return '';
         }
         return $value;
+    }
+
+    private function writeAll($handle, string $data): int
+    {
+        $length = strlen($data);
+        $offset = 0;
+        while ($offset < $length) {
+            $written = fwrite($handle, substr($data, $offset));
+            if ($written === false || $written === 0) throw new \RuntimeException('write_failed');
+            $offset += $written;
+        }
+        return $length;
     }
 }

@@ -25,7 +25,7 @@ final class OpenAIResponseParser
     }
 
     /** @param array<string, mixed> $response */
-    public function parse(array $response, bool $detailedResponse = false): array
+    public function parse(array $response, bool $detailedResponse = false, array $deterministic = []): array
     {
         if (($response['status'] ?? null) !== 'completed' || isset($response['error'])) {
             $this->invalid('not_completed', 'The assistant response was interrupted. Please try again.');
@@ -79,6 +79,8 @@ final class OpenAIResponseParser
         if (!is_array($decoded['suggested_questions']) || count($decoded['suggested_questions']) > 3) $this->invalid('invalid_questions');
         if (!is_bool($decoded['show_lead_form']) || !is_bool($decoded['handoff_recommended'])) $this->invalid('invalid_flags');
 
+        $this->assertDeterministicIntegrity($decoded, $deterministic);
+
         $updates = [];
         foreach ($decoded['context_updates'] as $key => $value) {
             if ($value === null || $value === '' || $value === []) continue;
@@ -125,6 +127,23 @@ final class OpenAIResponseParser
             return $this->sanitizer->trim($matches[1]);
         }
         return $trimmed;
+    }
+
+    private function assertDeterministicIntegrity(array $decoded, array $deterministic): void
+    {
+        foreach ([
+            'intent' => $deterministic['intent'] ?? null,
+            'language' => $deterministic['language'] ?? null,
+            'conversation_stage' => $deterministic['conversation_stage'] ?? null,
+            'show_lead_form' => $deterministic['show_lead_form'] ?? null,
+            'handoff_recommended' => $deterministic['handoff_recommended'] ?? null,
+        ] as $key => $expected) {
+            if ($expected === null) continue;
+            $actual = $decoded[$key] ?? null;
+            if ($actual !== $expected) {
+                $this->invalid('deterministic_override');
+            }
+        }
     }
 
     private function invalid(string $reason, string $message = 'The assistant returned an invalid response. Please try again.'): never

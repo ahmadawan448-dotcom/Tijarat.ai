@@ -82,7 +82,7 @@ $services = new ServiceRecommender($knowledge);
 $timelines = new TimelineEstimator($knowledge);
 $policy = new ResponsePolicy();
 $parser = new OpenAIResponseParser($sanitizer, $policy, $logger);
-$temporaryDirectory = __DIR__ . '/tmp';
+$temporaryDirectory = $root . '/backend/tests/tmp';
 if (!is_dir($temporaryDirectory)) mkdir($temporaryDirectory, 0750, true);
 
 /** @return string */
@@ -101,10 +101,18 @@ function createTestConfig(string $directory, array $overrides = []): string
     foreach ($values as $key => $value) {
         if ($value === '__UNSET__') unset($values[$key]);
     }
+    if (!is_dir($directory)) mkdir($directory, 0750, true);
     $path = $directory . '/runtime.test-config.php';
     file_put_contents($path, "<?php\nreturn " . var_export($values, true) . ";\n");
     return $path;
 }
+
+$registerConversationTests = require_once __DIR__ . '/conversation-tests.php';
+$registerConversationTests($suite, $root, $knowledge, $sanitizer, $logger, $policy, $contextBuilder, $services, $timelines, $pathGuard, $temporaryDirectory);
+$registerProviderTests = require_once __DIR__ . '/provider-tests.php';
+$registerProviderTests($suite);
+$registerStorageTests = require_once __DIR__ . '/storage-tests.php';
+$registerStorageTests($suite, $root, $sanitizer, $logger, $pathGuard, $temporaryDirectory);
 
 $suite->test('all knowledge metadata validates', function () use ($root, $knowledge, $suite): void {
     foreach (glob($root . '/backend/knowledge/*') ?: [] as $path) $knowledge->get(basename($path));
@@ -409,7 +417,13 @@ $suite->test('orchestrator makes exactly one model request', function () use ($r
 });
 $suite->test('business analyser completes through the full orchestrator', function () use ($root, $knowledge, $sanitizer, $logger, $policy, $contextBuilder, $services, $timelines, $temporaryDirectory, $pathGuard, $suite): void {
     $configPath = createTestConfig($temporaryDirectory);
-    $mock = new MockOpenAIClient();
+    $output = MockOpenAIClient::validOutput('A focused automation workflow can reduce repetitive handling while keeping uncertain cases with your team.');
+    $output['intent'] = 'business_analysis';
+    $output['language'] = (new LanguageDetector())->detect('I run a retail business and need help automating customer enquiries and follow-up.');
+    $output['conversation_stage'] = 'priority_recommendation';
+    $output['recommended_services'] = [['name' => 'WhatsApp automation']];
+    $output['suggested_questions'] = ['How would you like to start?'];
+    $mock = new MockOpenAIClient($output);
     $orchestrator = new ConversationOrchestrator(
         new LanguageDetector(), new IntentRouter(), $contextBuilder, $services, $timelines,
         new ImplementationPlanner(), new LeadIntentDetector(), new HumanHandoffPolicy(),
@@ -437,7 +451,13 @@ $suite->test('business analyser completes through the full orchestrator', functi
 });
 $suite->test('explicit full plan unlocks implementation options', function () use ($root, $knowledge, $sanitizer, $logger, $policy, $contextBuilder, $services, $timelines, $temporaryDirectory, $pathGuard, $suite): void {
     $configPath = createTestConfig($temporaryDirectory);
-    $mock = new MockOpenAIClient();
+    $output = MockOpenAIClient::validOutput('A focused automation workflow can reduce repetitive handling while keeping uncertain cases with your team.');
+    $output['intent'] = 'business_analysis';
+    $output['language'] = (new LanguageDetector())->detect('I run an ecommerce store with WhatsApp inquiries, manual follow-up, a small team, and Excel. Give me a complete detailed plan.');
+    $output['conversation_stage'] = 'implementation_options';
+    $output['recommended_services'] = [['name' => 'WhatsApp automation']];
+    $output['suggested_questions'] = ['How would you like to start?'];
+    $mock = new MockOpenAIClient($output);
     $orchestrator = new ConversationOrchestrator(
         new LanguageDetector(), new IntentRouter(), $contextBuilder, $services, $timelines,
         new ImplementationPlanner(), new LeadIntentDetector(), new HumanHandoffPolicy(),
