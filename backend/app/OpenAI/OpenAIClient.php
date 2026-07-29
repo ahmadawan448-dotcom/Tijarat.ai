@@ -11,6 +11,7 @@ final class OpenAIClient implements OpenAIClientInterface
 {
     private const ENDPOINT = 'https://api.openai.com/v1/responses';
     private const MAX_ATTEMPTS = 3;
+    private const MAX_RESPONSE_BYTES = 1000000;
 
     public function __construct(private string $apiKey, private SafeLogger $logger)
     {
@@ -115,6 +116,15 @@ final class OpenAIClient implements OpenAIClientInterface
                 );
             }
 
+            if (strlen((string) $body) > self::MAX_RESPONSE_BYTES) {
+                $this->logger->log('openai malformed response', ['reason' => 'oversized_response']);
+                throw new OpenAIException(
+                    502,
+                    'The Business Analyser returned an oversized response. Please try again.',
+                    'AI_INVALID_RESPONSE'
+                );
+            }
+
             try {
                 $decoded = json_decode((string) $body, true, 50, JSON_THROW_ON_ERROR);
             } catch (JsonException $exception) {
@@ -185,6 +195,13 @@ final class OpenAIClient implements OpenAIClientInterface
                 'AI_PROVIDER_BUSY'
             );
         }
+        if ($this->isRefusal($providerError)) {
+            throw new OpenAIException(
+                502,
+                'The Business Analyser refused the request. Please try again with a different prompt.',
+                'AI_PROVIDER_REFUSED'
+            );
+        }
         if ($status >= 500) {
             throw new OpenAIException(
                 503,
@@ -223,5 +240,12 @@ final class OpenAIClient implements OpenAIClientInterface
         $param = strtolower((string) ($error['param'] ?? ''));
         $code = strtolower((string) ($error['code'] ?? ''));
         return $param === 'model' || in_array($code, ['model_not_found', 'invalid_model'], true);
+    }
+
+    /** @param array<string, mixed> $error */
+    private function isRefusal(array $error): bool
+    {
+        $message = strtolower((string) ($error['message'] ?? ''));
+        return str_contains($message, 'refusal') || str_contains($message, 'content filter') || str_contains($message, 'safety');
     }
 }

@@ -106,7 +106,17 @@ final class ConversationOrchestrator
             $mode === 'business_analysis',
             $this->structuredOutputs
         );
-        $parsed = $this->responseParser->parse($this->openAI->createResponse($request), $detailedResponse);
+        $parsed = $this->responseParser->parse(
+            $this->openAI->createResponse($request),
+            $detailedResponse,
+            [
+                'intent' => $intent,
+                'language' => $language,
+                'conversation_stage' => $conversationStage,
+                'show_lead_form' => (bool) $lead['show_lead_form'],
+                'handoff_recommended' => $handoff,
+            ]
+        );
         $context = $this->contextBuilder->mergeValidatedUpdates($context, $parsed['context_updates']);
 
         $meta = [
