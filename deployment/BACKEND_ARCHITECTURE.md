@@ -16,6 +16,9 @@ The release contains no real configuration. The public bootstrap resolves only t
 
 - `Config`: buffered, output-free private configuration loading and per-key validation.
 - `JsonRequest` / `JsonResponse`: bounded JSON transport and safe errors.
+- `ApiContract` / `TransportValidator`: shared transport fields, limits and normalization rules.
+- `RequestId`: one correlation identifier across headers, success bodies, error bodies and safe
+  diagnostic logs.
 - `OriginGuard`: exact-origin enforcement with local CLI-server loopback support.
 - `RateLimiter`: HMAC-hashed IP identifiers, locked files, bounded cleanup and `Retry-After`.
 - `PrivatePathGuard`: absolute JSONL paths, writable parents, no symlinks and no document-root storage.
@@ -39,7 +42,9 @@ The required success fields remain:
 
 Optional `meta` contains intent, conversation stage, language, validated context, up to three recommendations, a conditional timeline, suggested questions, and lead/handoff flags. It never contains prompts, reasoning, server paths, configuration or hidden scoring.
 
-`POST /api/lead.php` preserves the existing form request and response. `GET /api/health.php` returns only `ready` or `configuration_incomplete`.
+`POST /api/lead.php` preserves the existing form request and response. `GET /api/health.php` returns
+`ready` with non-sensitive local checks or `configuration_incomplete`. Every response includes the
+common `success` and `request_id` fields; errors also include `error` and `code`.
 
 ## Future extensions
 

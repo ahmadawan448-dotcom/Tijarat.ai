@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tijarat AI common API definitions",
+  "$defs": {
+    "request_id": {
+      "type": "string",
+      "pattern": "^req_(?:[a-f0-9]{24}|[a-f0-9]{64})$"
+    },
+    "error_code": {
+      "enum": [
+        "INVALID_REQUEST",
+        "UNAUTHORIZED",
+        "NOT_FOUND",
+        "CONFIGURATION_ERROR",
+        "AI_INVALID_RESPONSE",
+        "AI_PROVIDER_INVALID_REQUEST",
+        "AI_CONFIGURATION_ERROR",
+        "AI_PROVIDER_TIMEOUT",
+        "AI_PROVIDER_BUSY",
+        "AI_PROVIDER_UNAVAILABLE",
+        "INTERNAL_ERROR"
+      ]
+    }
+  }
+}

@@ -2,10 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Tijarat AI chat response",
   "$defs": {
-    "request_id": {
-      "type": "string",
-      "pattern": "^req_(?:[a-f0-9]{24}|[a-f0-9]{64})$"
-    },
     "timeline": {
       "type": "object",
       "additionalProperties": false,
@@ -72,10 +68,7 @@
           }
         },
         "timeline": {
-          "oneOf": [
-            { "$ref": "#/$defs/timeline" },
-            { "type": "null" }
-          ]
+          "oneOf": [{ "$ref": "#/$defs/timeline" }, { "type": "null" }]
         },
         "suggested_questions": {
           "type": "array",
@@ -101,7 +94,7 @@
         "success": { "const": true },
         "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
         "meta": { "$ref": "#/$defs/meta" },
-        "request_id": { "$ref": "#/$defs/request_id" }
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" }
       }
     },
     {
@@ -111,19 +104,8 @@
       "properties": {
         "success": { "const": false },
         "error": { "type": "string", "minLength": 1 },
-        "code": {
-          "enum": [
-            "INVALID_REQUEST",
-            "AI_INVALID_RESPONSE",
-            "AI_PROVIDER_INVALID_REQUEST",
-            "AI_CONFIGURATION_ERROR",
-            "AI_PROVIDER_TIMEOUT",
-            "AI_PROVIDER_BUSY",
-            "AI_PROVIDER_UNAVAILABLE",
-            "INTERNAL_ERROR"
-          ]
-        },
-        "request_id": { "$ref": "#/$defs/request_id" }
+        "code": { "$ref": "api-common.schema.json#/$defs/error_code" },
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" }
       }
     }
   ]

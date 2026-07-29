@@ -9,13 +9,29 @@ final class SafeLogger
     /** @param array<string, int|string|bool> $context */
     public function log(string $event, array $context = []): void
     {
-        $allowedKeys = ['curl_errno', 'http_status', 'reason', 'scope', 'intent', 'event'];
+        $allowedKeys = [
+            'curl_errno',
+            'http_status',
+            'reason',
+            'scope',
+            'intent',
+            'event',
+            'request_id',
+        ];
         $safeContext = [];
 
         foreach ($context as $key => $value) {
-            if (in_array($key, $allowedKeys, true)) {
-                $safeContext[$key] = $value;
+            if (!in_array($key, $allowedKeys, true)) {
+                continue;
             }
+            if ($key === 'request_id') {
+                $candidate = (string) $value;
+                if (preg_match('/^req_(?:[a-f0-9]{24}|[a-f0-9]{64})$/', $candidate) === 1) {
+                    $safeContext[$key] = $candidate;
+                }
+                continue;
+            }
+            $safeContext[$key] = $value;
         }
 
         $suffix = '';
