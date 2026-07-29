@@ -139,12 +139,6 @@ $suite->test('knowledge resolver fails when required data is missing', function 
     throw new RuntimeException('missing knowledge data accepted');
 });
 
-$suite->test('schemas are valid JSON', function () use ($root, $suite): void {
-    foreach (glob($root . '/backend/schemas/*.json') ?: [] as $path) {
-        $suite->assert(is_array(json_decode((string) file_get_contents($path), true, 50, JSON_THROW_ON_ERROR)));
-    }
-});
-
 $suite->test('conversation fixture count is at least 100', function () use ($root, $suite): void {
     $groups = json_decode((string) file_get_contents($root . '/backend/tests/fixtures/conversations.json'), true, 50, JSON_THROW_ON_ERROR);
     $count = array_sum(array_map(static fn (array $group): int => count($group['cases'] ?? []), $groups));
@@ -358,12 +352,6 @@ $suite->test('foreign origin is rejected', function (): void {
     unset($_SERVER['HTTP_ORIGIN']);
     throw new RuntimeException('foreign origin accepted');
 });
-$suite->test('wrong HTTP method is rejected', function () use ($sanitizer): void {
-    $_SERVER['REQUEST_METHOD'] = 'GET';
-    try { (new JsonRequest($sanitizer))->requireMethod('POST'); } catch (ApiException $exception) { return; }
-    throw new RuntimeException('wrong method accepted');
-});
-
 $suite->test('rate limiter enforces threshold', function () use ($temporaryDirectory, $pathGuard, $logger): void {
     $_SERVER['REMOTE_ADDR'] = '127.0.0.2';
     $limiter = new RateLimiter($temporaryDirectory, str_repeat('r', 40), $pathGuard, $logger);
@@ -458,12 +446,7 @@ $suite->test('explicit full plan unlocks implementation options', function () us
     $suite->assert(count($result['meta']['recommended_services'] ?? []) >= 1);
 });
 
-$suite->test('public entry points contain no business knowledge file', function () use ($root, $suite): void {
-    $suite->assert(!file_exists($root . '/public/api/knowledge.php'));
-    foreach (['chat.php', 'lead.php', 'health.php'] as $file) {
-        $suite->assert(count(file($root . '/public/api/' . $file) ?: []) <= 10, $file . ' is not thin');
-    }
-});
+require __DIR__ . '/http-controller-tests.php';
 
 foreach (glob($temporaryDirectory . '/*') ?: [] as $file) {
     if (is_file($file) && (str_ends_with($file, '.jsonl') || str_ends_with($file, '.json') || str_ends_with($file, '.php'))) @unlink($file);

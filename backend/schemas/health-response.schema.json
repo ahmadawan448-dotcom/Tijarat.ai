@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tijarat AI health response",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "status", "checks"],
+      "properties": {
+        "success": { "const": true },
+        "status": { "const": "ready" },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["configuration", "knowledge", "storage", "ai_provider"],
+          "properties": {
+            "configuration": { "const": "ready" },
+            "knowledge": { "const": "ready" },
+            "storage": { "const": "ready" },
+            "ai_provider": { "const": "configured" }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "status"],
+      "properties": {
+        "success": { "const": false },
+        "status": { "const": "configuration_incomplete" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "error"],
+      "properties": {
+        "success": { "const": false },
+        "error": { "type": "string", "minLength": 1 }
+      }
+    }
+  ]
+}
