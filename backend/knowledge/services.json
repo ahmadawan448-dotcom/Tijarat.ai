@@ -1,0 +1,163 @@
+{
+  "metadata": {
+    "title": "Tijarat AI service catalogue",
+    "status": "verified",
+    "last_reviewed": "2026-07-23",
+    "owner": "Tijarat AI",
+    "permitted_claims": [
+      "Only item-level verified services may be recommended as confirmed Tijarat AI services"
+    ],
+    "prohibited_claims": [
+      "Unlisted features",
+      "vendor integrations",
+      "performance guarantees",
+      "fixed pricing"
+    ]
+  },
+  "services": [
+    {
+      "id": "whatsapp_automation",
+      "name": "WhatsApp Automation",
+      "status": "verified",
+      "signals": ["whatsapp", "late replies", "inquiries", "booking", "voice note", "roman urdu"],
+      "problems": ["late customer replies", "manual lead capture", "missed whatsapp inquiries"],
+      "permitted_claims": [
+        "customer inquiries",
+        "lead collection and qualification",
+        "follow-ups",
+        "appointment or site-visit booking",
+        "CRM lead capture",
+        "team notifications",
+        "voice-note understanding",
+        "Urdu, Roman Urdu and English conversations"
+      ]
+    },
+    {
+      "id": "lead_management_crm",
+      "name": "Lead Management and CRM",
+      "status": "verified",
+      "signals": [
+        "crm",
+        "scattered leads",
+        "leads are scattered",
+        "excel leads",
+        "excel",
+        "pipeline",
+        "deals",
+        "customer records",
+        "lead owner"
+      ],
+      "problems": ["scattered lead records", "no sales pipeline", "manual lead assignment"],
+      "permitted_claims": [
+        "centralized lead and customer records",
+        "sales pipelines",
+        "deals, orders and tasks",
+        "reminders",
+        "lead-source tracking",
+        "reports and analytics"
+      ]
+    },
+    {
+      "id": "ai_customer_support",
+      "name": "AI Customer Support",
+      "status": "verified",
+      "signals": ["support", "faq", "customer questions", "24/7", "response time"],
+      "problems": ["repetitive questions", "slow support responses"],
+      "permitted_claims": ["customer responses", "FAQ-style assistance"]
+    },
+    {
+      "id": "sales_followup",
+      "name": "Sales Follow-up Automation",
+      "status": "verified",
+      "signals": [
+        "follow up",
+        "follow-up",
+        "follows up",
+        "leads go cold",
+        "missed leads",
+        "re-engagement",
+        "reminder"
+      ],
+      "problems": ["missed follow-ups", "inconsistent re-engagement"],
+      "permitted_claims": ["automated follow-ups", "follow-up reminders", "re-engagement workflows"]
+    },
+    {
+      "id": "real_estate_automation",
+      "name": "Real Estate Automation",
+      "status": "verified",
+      "signals": ["real estate", "property", "site visit", "property dealer"],
+      "problems": ["property inquiry qualification", "site-visit coordination"],
+      "permitted_claims": [
+        "property lead capture and qualification",
+        "automated follow-ups",
+        "site-visit booking"
+      ]
+    },
+    {
+      "id": "workflow_automation",
+      "name": "Workflow Automation",
+      "status": "verified",
+      "signals": ["workflow", "manual process", "task assignment", "order update", "notification"],
+      "problems": ["repetitive internal work", "manual handoffs", "missed operational steps"],
+      "permitted_claims": [
+        "lead routing",
+        "task assignment",
+        "follow-ups",
+        "appointment reminders",
+        "order updates",
+        "notifications",
+        "management reports"
+      ]
+    },
+    {
+      "id": "dashboard_reporting",
+      "name": "Dashboard and Reporting",
+      "status": "verified",
+      "signals": [
+        "dashboard",
+        "reporting",
+        "visibility",
+        "owner visibility",
+        "analytics",
+        "performance"
+      ],
+      "problems": ["no owner visibility", "manual reporting"],
+      "permitted_claims": [
+        "monitoring leads",
+        "customer activity",
+        "business performance",
+        "reports and analytics"
+      ]
+    },
+    {
+      "id": "ai_security_audit",
+      "name": "AI Security Audit",
+      "status": "needs_review",
+      "signals": ["security audit", "ai security"],
+      "problems": [],
+      "permitted_claims": [
+        "The consultation form lists this category; the team must confirm scope and availability"
+      ]
+    },
+    {
+      "id": "cctv_intelligence",
+      "name": "CCTV Intelligence",
+      "status": "needs_review",
+      "signals": ["cctv", "camera intelligence", "video analytics"],
+      "problems": [],
+      "permitted_claims": [
+        "The consultation form lists this category; the team must confirm scope and availability"
+      ]
+    },
+    {
+      "id": "custom_ai_solution",
+      "name": "Custom AI Solution",
+      "status": "needs_review",
+      "signals": ["custom ai", "unique workflow", "bespoke"],
+      "problems": [],
+      "permitted_claims": [
+        "The consultation form lists this category; the team must confirm scope and availability"
+      ]
+    }
+  ]
+}

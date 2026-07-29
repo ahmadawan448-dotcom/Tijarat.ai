@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "title": "Verified website industries",
+    "status": "verified",
+    "last_reviewed": "2026-07-23",
+    "owner": "Tijarat AI",
+    "permitted_claims": ["The website shows these industries and example workflow categories"],
+    "prohibited_claims": [
+      "Named clients",
+      "industry-specific outcomes",
+      "regulatory compliance guarantees"
+    ]
+  },
+  "industries": [
+    {
+      "id": "restaurant",
+      "names": ["restaurant", "hospitality"],
+      "examples": ["reservation workflows", "order workflows", "customer support"]
+    },
+    {
+      "id": "real_estate",
+      "names": ["real estate", "property dealer"],
+      "examples": ["lead capture", "qualification", "follow-ups", "site-visit booking"]
+    },
+    {
+      "id": "healthcare",
+      "names": ["healthcare", "clinic"],
+      "examples": ["appointment communication", "customer support"]
+    },
+    {
+      "id": "ecommerce",
+      "names": ["e-commerce", "ecommerce", "retail"],
+      "examples": ["customer support", "order updates", "daily operations automation"]
+    },
+    {
+      "id": "professional_services",
+      "names": ["professional services", "agency", "b2b services"],
+      "examples": ["lead management", "follow-ups", "workflow automation"]
+    }
+  ]
+}

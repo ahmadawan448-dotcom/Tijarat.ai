@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tijarat AI assistant structured output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "answer",
+    "intent",
+    "language",
+    "conversation_stage",
+    "context_updates",
+    "recommended_services",
+    "timeline",
+    "suggested_questions",
+    "show_lead_form",
+    "handoff_recommended"
+  ],
+  "properties": {
+    "answer": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "intent": { "type": "string", "maxLength": 80 },
+    "language": { "enum": ["english", "urdu", "roman_urdu", "mixed"] },
+    "conversation_stage": {
+      "enum": [
+        "business_discovery",
+        "problem_confirmation",
+        "priority_recommendation",
+        "workflow_clarification",
+        "solution_summary",
+        "implementation_options",
+        "lead_handoff"
+      ]
+    },
+    "context_updates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "business_type",
+        "location",
+        "channels",
+        "problems",
+        "current_tools",
+        "inquiry_volume",
+        "team_size",
+        "urgency"
+      ],
+      "properties": {
+        "business_type": { "type": ["string", "null"], "maxLength": 100 },
+        "location": { "type": ["string", "null"], "maxLength": 100 },
+        "channels": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "maxLength": 80 }
+        },
+        "problems": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "maxLength": 160 }
+        },
+        "current_tools": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "maxLength": 100 }
+        },
+        "inquiry_volume": { "type": ["string", "null"], "maxLength": 80 },
+        "team_size": { "type": ["string", "null"], "maxLength": 80 },
+        "urgency": { "type": ["string", "null"], "maxLength": 80 }
+      }
+    },
+    "recommended_services": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "reason", "phase"],
+        "properties": {
+          "id": { "type": "string", "maxLength": 100 },
+          "name": { "type": "string", "maxLength": 100 },
+          "reason": { "type": "string", "maxLength": 240 },
+          "phase": { "enum": ["current", "future"] }
+        }
+      }
+    },
+    "timeline": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "range",
+        "basis",
+        "conditional",
+        "initial_estimate",
+        "knowledge_status",
+        "disclaimer"
+      ],
+      "properties": {
+        "range": { "type": "string", "maxLength": 60 },
+        "basis": { "type": "string", "maxLength": 240 },
+        "conditional": { "type": "boolean", "const": true },
+        "initial_estimate": { "type": "boolean", "const": true },
+        "knowledge_status": { "enum": ["verified", "draft", "needs_review"] },
+        "disclaimer": { "type": "string", "maxLength": 240 }
+      }
+    },
+    "suggested_questions": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "type": "string", "maxLength": 160 }
+    },
+    "show_lead_form": { "type": "boolean" },
+    "handoff_recommended": { "type": "boolean" }
+  }
+}

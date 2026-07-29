@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "title": "Generic automation patterns",
+    "status": "draft",
+    "last_reviewed": "2026-07-23",
+    "owner": "Tijarat AI review required",
+    "permitted_claims": [
+      "Generic workflow suggestions presented as options, not confirmed Tijarat AI features"
+    ],
+    "prohibited_claims": [
+      "Guaranteed savings",
+      "guaranteed conversion improvements",
+      "unsupported Tijarat AI capabilities"
+    ]
+  },
+  "patterns": [
+    {
+      "problem": "late inquiries",
+      "steps": [
+        "capture inquiry",
+        "send an immediate acknowledgement",
+        "qualify the request",
+        "route to the team",
+        "schedule follow-up"
+      ]
+    },
+    {
+      "problem": "scattered leads",
+      "steps": [
+        "centralize lead fields",
+        "record source",
+        "assign an owner",
+        "track stage",
+        "set reminders"
+      ]
+    },
+    {
+      "problem": "manual reporting",
+      "steps": [
+        "define metrics",
+        "standardize source data",
+        "refresh a dashboard",
+        "flag exceptions"
+      ]
+    },
+    {
+      "problem": "repetitive support",
+      "steps": [
+        "identify repeat questions",
+        "approve answer sources",
+        "automate low-risk replies",
+        "escalate uncertain cases"
+      ]
+    }
+  ]
+}

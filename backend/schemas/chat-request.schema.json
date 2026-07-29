@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tijarat AI chat request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["message"],
+  "properties": {
+    "mode": { "enum": ["chat", "business_analysis"] },
+    "message": { "type": "string", "minLength": 1, "maxLength": 1500 },
+    "conversation": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "content"],
+        "properties": {
+          "role": { "enum": ["user", "assistant"] },
+          "content": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      }
+    },
+    "business_category": { "type": ["string", "null"], "maxLength": 100 },
+    "business_context": { "$ref": "business-context.schema.json" }
+  }
+}

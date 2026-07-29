@@ -1,0 +1,25 @@
+Options -Indexes -MultiViews
+
+<IfModule mod_authz_core.c>
+  <FilesMatch "(?i)\.(?:env|ini|log|sql|sqlite|jsonl|bak|conf|config)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+
+<IfModule !mod_authz_core.c>
+  <FilesMatch "(?i)\.(?:env|ini|log|sql|sqlite|jsonl|bak|conf|config)$">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+</IfModule>
+
+RewriteEngine On
+RewriteBase /
+
+# Never send API requests to the React SPA. Existing PHP files continue through Apache normally,
+# while unknown API paths return a server 404 instead of index.html.
+RewriteRule ^api(?:/|$) - [L,NC]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]

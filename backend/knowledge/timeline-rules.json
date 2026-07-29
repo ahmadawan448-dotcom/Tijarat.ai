@@ -1,0 +1,55 @@
+{
+  "metadata": {
+    "title": "Initial implementation timeline rules",
+    "status": "needs_review",
+    "last_reviewed": "2026-07-23",
+    "owner": "Tijarat AI team approval required",
+    "permitted_claims": [
+      "Initial indicative ranges with explicit assumptions and technical-discovery disclaimer"
+    ],
+    "prohibited_claims": [
+      "Exact delivery dates",
+      "guaranteed timelines",
+      "approved production commitments"
+    ]
+  },
+  "required_disclaimer": "This is an initial indicative range. The final timeline will be confirmed after reviewing your workflow and integrations.",
+  "rules": [
+    {
+      "id": "simple_single_workflow",
+      "minimum_weeks": 1,
+      "maximum_weeks": 2,
+      "basis": "one clearly defined workflow with ready access and limited testing"
+    },
+    {
+      "id": "whatsapp_lead_capture",
+      "minimum_weeks": 2,
+      "maximum_weeks": 4,
+      "basis": "one WhatsApp lead-capture and qualification workflow with approved message content"
+    },
+    {
+      "id": "crm_followup",
+      "minimum_weeks": 3,
+      "maximum_weeks": 6,
+      "basis": "CRM setup or connection plus lead stages and follow-up workflows"
+    },
+    {
+      "id": "multi_channel",
+      "minimum_weeks": 5,
+      "maximum_weeks": 8,
+      "basis": "multiple channels, routing rules and coordinated testing"
+    },
+    {
+      "id": "dashboard_multiple_workflows",
+      "minimum_weeks": 6,
+      "maximum_weeks": 10,
+      "basis": "dashboard data preparation and several connected workflows"
+    },
+    {
+      "id": "advanced_custom",
+      "minimum_weeks": 8,
+      "maximum_weeks": 16,
+      "basis": "custom AI behavior, multiple integrations, approvals and extended testing"
+    }
+  ]
+}
