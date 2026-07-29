@@ -57,6 +57,10 @@ curl -i https://tijaratai.tech/api/lead.php
 
 Health should return `200` and `ready`; non-POST chat and lead requests should return `405` JSON with `Allow: POST`. Also confirm `/api/bootstrap.php` is denied, unknown API routes do not reach React, and no config or JSONL file exists under `public_html`.
 
+Every application response should include the same request ID in the `X-Request-ID` header and JSON
+body. Unknown `/api/` paths should return the standardized JSON 404. The browser integration is
+same-origin and does not require CORS or OPTIONS preflight.
+
 ## Troubleshooting
 
 - `configuration_incomplete`: verify private config readability, required values, extensions and writable private directory without displaying secret values.

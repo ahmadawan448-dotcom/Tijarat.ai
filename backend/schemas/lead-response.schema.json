@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tijarat AI lead response",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "message", "lead_id", "request_id"],
+      "properties": {
+        "success": { "const": true },
+        "message": { "type": "string", "minLength": 1 },
+        "lead_id": { "type": "string", "pattern": "^lead_[a-f0-9]{24}$" },
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "error", "code", "request_id"],
+      "properties": {
+        "success": { "const": false },
+        "error": { "type": "string", "minLength": 1 },
+        "code": { "$ref": "api-common.schema.json#/$defs/error_code" },
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "full_name": { "type": "string", "minLength": 1 },
+            "phone": { "type": "string", "minLength": 1 },
+            "email": { "type": "string", "minLength": 1 },
+            "business_name": { "type": "string", "minLength": 1 },
+            "business_type": { "type": "string", "minLength": 1 },
+            "interested_service": { "type": "string", "minLength": 1 },
+            "requirement": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  ]
+}

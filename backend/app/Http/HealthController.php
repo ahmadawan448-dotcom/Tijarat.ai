@@ -33,8 +33,7 @@ final class HealthController
             $this->pathGuard->writableDirectory($this->config->privateDirectory());
             $this->pathGuard->jsonlPath($lead['LEAD_STORAGE_PATH']);
             $this->knowledge->services(true);
-            JsonResponse::send(200, [
-                'success' => true,
+            JsonResponse::success(200, [
                 'status' => 'ready',
                 'checks' => [
                     'configuration' => 'ready',
@@ -45,10 +44,22 @@ final class HealthController
             ]);
         } catch (ApiException $exception) {
             foreach ($exception->responseHeaders() as $name => $value) header($name . ': ' . $value);
-            JsonResponse::send($exception->statusCode(), ['success' => false, 'error' => $exception->publicMessage()]);
+            JsonResponse::error(
+                $exception->statusCode(),
+                $exception->publicMessage(),
+                'INVALID_REQUEST'
+            );
         } catch (Throwable $exception) {
-            $this->logger->log('health check failed', ['reason' => 'configuration_incomplete']);
-            JsonResponse::send(503, ['success' => false, 'status' => 'configuration_incomplete']);
+            $this->logger->log('health check failed', [
+                'reason' => 'configuration_incomplete',
+                'request_id' => RequestId::current(),
+            ]);
+            JsonResponse::error(
+                503,
+                'The service is temporarily unavailable because its server configuration is incomplete.',
+                'CONFIGURATION_ERROR',
+                ['status' => 'configuration_incomplete']
+            );
         }
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TijaratAI\Http;
 
-use Throwable;
 use TijaratAI\Config\Config;
 use TijaratAI\Config\ConfigException;
 use TijaratAI\Conversation\ContextBuilder;
@@ -18,11 +17,14 @@ use TijaratAI\Security\SafeLogger;
 
 final class ChatController
 {
-    private const REQUEST_MAX_BYTES = 65536;
-    private const MAX_MESSAGES = 10;
-    private const MESSAGE_MAX_CHARACTERS = 1000;
-    private const ANALYSIS_MIN_CHARACTERS = 20;
-    private const ANALYSIS_MAX_CHARACTERS = 1500;
+    // Compatibility aliases retained for the Phase 0 contract-drift test.
+    private const REQUEST_MAX_BYTES = ApiContract::CHAT_REQUEST_MAX_BYTES;
+    private const MAX_MESSAGES = ApiContract::MAX_CONVERSATION_MESSAGES;
+    private const MESSAGE_MAX_CHARACTERS = ApiContract::CHAT_MESSAGE_MAX_CHARACTERS;
+    private const ANALYSIS_MIN_CHARACTERS = ApiContract::ANALYSIS_MIN_CHARACTERS;
+    private const ANALYSIS_MAX_CHARACTERS = ApiContract::ANALYSIS_MAX_CHARACTERS;
+
+    private TransportValidator $validator;
 
     public function __construct(
         private JsonRequest $request,
@@ -35,61 +37,61 @@ final class ChatController
         private \Closure $rateLimiterFactory,
         private \Closure $orchestratorFactory
     ) {
+        $this->validator = new TransportValidator($sanitizer);
     }
 
     public function handle(): never
     {
-        $requestId = $this->requestId();
-        header('X-Request-ID: ' . $requestId);
         try {
-            $payload = $this->request->readPost(self::REQUEST_MAX_BYTES);
+            $payload = $this->request->readPost(ApiContract::CHAT_REQUEST_MAX_BYTES);
             $chatConfig = $this->config->chat();
             $this->originGuard->enforce($chatConfig['ALLOWED_ORIGIN']);
             [$message, $conversation, $mode, $legacyCategory, $businessContext] = $this->validate($payload);
 
             /** @var RateLimiter $rateLimiter */
             $rateLimiter = ($this->rateLimiterFactory)($chatConfig['RATE_LIMIT_SECRET']);
-            $rateLimiter->enforce('chat', 20, 300);
+            $rateLimiter->enforce(
+                'chat',
+                ApiContract::CHAT_RATE_LIMIT,
+                ApiContract::CHAT_RATE_WINDOW_SECONDS
+            );
 
             /** @var ConversationOrchestrator $orchestrator */
             $orchestrator = ($this->orchestratorFactory)($chatConfig);
             $result = $orchestrator->respond($mode, $message, $conversation, $businessContext, $legacyCategory);
-            JsonResponse::send(200, [
-                'success' => true,
+            JsonResponse::success(200, [
                 'message' => $result['message'],
                 'meta' => $result['meta'],
-                'request_id' => $requestId,
             ]);
         } catch (ApiException $exception) {
             foreach ($exception->responseHeaders() as $name => $value) header($name . ': ' . $value);
-            JsonResponse::send($exception->statusCode(), [
-                'success' => false,
-                'error' => $exception->publicMessage(),
-                'code' => 'INVALID_REQUEST',
-                'request_id' => $requestId,
-            ]);
+            JsonResponse::error(
+                $exception->statusCode(),
+                $exception->publicMessage(),
+                'INVALID_REQUEST'
+            );
         } catch (OpenAIException $exception) {
-            JsonResponse::send($exception->statusCode(), [
-                'success' => false,
-                'error' => $exception->publicMessage(),
-                'code' => $exception->publicCode(),
-                'request_id' => $requestId,
-            ]);
+            JsonResponse::error(
+                $exception->statusCode(),
+                $exception->publicMessage(),
+                $exception->publicCode()
+            );
         } catch (ConfigException $exception) {
-            JsonResponse::send(503, [
-                'success' => false,
-                'error' => 'The service is temporarily unavailable because its server configuration is incomplete.',
-                'code' => 'AI_CONFIGURATION_ERROR',
-                'request_id' => $requestId,
+            JsonResponse::error(
+                503,
+                'The service is temporarily unavailable because its server configuration is incomplete.',
+                'AI_CONFIGURATION_ERROR'
+            );
+        } catch (\Throwable $exception) {
+            $this->logger->log('unexpected chat failure', [
+                'reason' => get_class($exception),
+                'request_id' => RequestId::current(),
             ]);
-        } catch (Throwable $exception) {
-            $this->logger->log('unexpected chat failure', ['reason' => get_class($exception)]);
-            JsonResponse::send(500, [
-                'success' => false,
-                'error' => 'The assistant could not process the request. Please try again later.',
-                'code' => 'INTERNAL_ERROR',
-                'request_id' => $requestId,
-            ]);
+            JsonResponse::error(
+                500,
+                'The assistant could not process the request. Please try again later.',
+                'INTERNAL_ERROR'
+            );
         }
     }
 
@@ -99,59 +101,89 @@ final class ChatController
      */
     private function validate(array $payload): array
     {
-        $this->sanitizer->assertKnownFields(
+        $this->validator->assertKnownFields(
             $payload,
-            ['message', 'conversation', 'mode', 'business_category', 'business_context'],
+            ApiContract::CHAT_FIELDS,
             'The chat request contains an unknown field.'
         );
         $mode = $payload['mode'] ?? 'chat';
-        if (!is_string($mode) || !in_array($mode, ['chat', 'business_analysis'], true)) {
+        if (!is_string($mode) || !in_array($mode, ApiContract::CHAT_MODES, true)) {
             throw new ApiException(422, 'The assistant mode is invalid.');
         }
 
         $legacyCategory = $payload['business_category'] ?? null;
         if ($legacyCategory !== null) {
-            $allowed = ['Real Estate', 'Ecommerce', 'Restaurant', 'Retail Store', 'Professional Services', 'Education', 'Healthcare', 'Logistics', 'Other Business'];
-            if ($mode !== 'business_analysis' || !is_string($legacyCategory) || !in_array($legacyCategory, $allowed, true)) {
+            if (
+                $mode !== 'business_analysis'
+                || !is_string($legacyCategory)
+                || !in_array($legacyCategory, ApiContract::BUSINESS_CATEGORIES, true)
+            ) {
                 throw new ApiException(422, 'The business category is invalid.');
             }
         }
 
-        if (!isset($payload['message']) || !is_string($payload['message']) || !$this->sanitizer->isValidUtf8($payload['message'])) {
+        $maximum = $mode === 'business_analysis'
+            ? ApiContract::ANALYSIS_MAX_CHARACTERS
+            : ApiContract::CHAT_MESSAGE_MAX_CHARACTERS;
+        $minimum = $mode === 'business_analysis'
+            ? ApiContract::ANALYSIS_MIN_CHARACTERS
+            : 1;
+        $rawMessage = $payload['message'] ?? null;
+        if (!is_string($rawMessage) || !$this->sanitizer->isValidUtf8($rawMessage)) {
             throw new ApiException(422, 'Please enter a valid message.');
         }
-        $message = $this->sanitizer->normalize($payload['message']);
-        $length = $this->sanitizer->length($message);
-        if ($message === '') throw new ApiException(422, 'Please enter a message.');
-        if ($mode === 'business_analysis' && $length < self::ANALYSIS_MIN_CHARACTERS) {
-            throw new ApiException(422, 'The business description must contain at least 20 characters.');
+        $normalizedMessage = $this->sanitizer->normalize($rawMessage);
+        if ($normalizedMessage === '') {
+            throw new ApiException(422, 'Please enter a message.');
         }
-        if ($mode === 'business_analysis' && $length > self::ANALYSIS_MAX_CHARACTERS) {
-            throw new ApiException(422, 'The business description must be 1500 characters or less.');
-        }
-        if ($mode === 'chat' && $length > self::MESSAGE_MAX_CHARACTERS) {
-            throw new ApiException(422, 'The message must be 1000 characters or less.');
+        $message = $this->validator->normalizedText(
+            $rawMessage,
+            $maximum,
+            true,
+            $minimum
+        );
+        if ($message === null) {
+            if (
+                $mode === 'business_analysis'
+                && $this->sanitizer->length($normalizedMessage) < $minimum
+            ) {
+                throw new ApiException(422, 'The business description must contain at least 20 characters.');
+            }
+            if (
+                $this->sanitizer->length($normalizedMessage) > $maximum
+            ) {
+                $label = $mode === 'business_analysis' ? 'business description' : 'message';
+                throw new ApiException(422, 'The ' . $label . ' must be ' . $maximum . ' characters or less.');
+            }
+            throw new ApiException(422, 'Please enter a message.');
         }
 
         $submittedConversation = $payload['conversation'] ?? [];
-        if (!is_array($submittedConversation) || count($submittedConversation) > self::MAX_MESSAGES) {
+        if (
+            !is_array($submittedConversation)
+            || count($submittedConversation) > ApiContract::MAX_CONVERSATION_MESSAGES
+        ) {
             throw new ApiException(422, 'The conversation history is invalid.');
         }
         $conversation = [];
         foreach ($submittedConversation as $item) {
             if ($item instanceof \stdClass) $item = get_object_vars($item);
             if (!is_array($item)) throw new ApiException(422, 'The conversation history is invalid.');
-            $this->sanitizer->assertKnownFields($item, ['role', 'content'], 'The conversation history contains an unknown field.');
+            $this->validator->assertKnownFields(
+                $item,
+                ApiContract::CONVERSATION_FIELDS,
+                'The conversation history contains an unknown field.'
+            );
             $role = $item['role'] ?? null;
             $content = $item['content'] ?? null;
-            if (!is_string($role) || !in_array($role, ['user', 'assistant'], true)) {
+            if (!is_string($role) || !in_array($role, ApiContract::CONVERSATION_ROLES, true)) {
                 throw new ApiException(422, 'The conversation contains an invalid role.');
             }
-            if (!is_string($content) || !$this->sanitizer->isValidUtf8($content)) {
-                throw new ApiException(422, 'The conversation contains invalid text.');
-            }
-            $content = $this->sanitizer->normalize($content);
-            if ($content === '' || $this->sanitizer->length($content) > self::MESSAGE_MAX_CHARACTERS) {
+            $content = $this->validator->normalizedText(
+                $content,
+                ApiContract::CHAT_MESSAGE_MAX_CHARACTERS
+            );
+            if ($content === null) {
                 throw new ApiException(422, 'Each conversation message must contain 1 to 1000 characters.');
             }
             $conversation[] = ['role' => $role, 'content' => $content];
@@ -166,15 +198,12 @@ final class ChatController
         }
 
         $businessContext = $this->contextBuilder->validate($payload['business_context'] ?? null);
-        return [$message, array_slice($conversation, -self::MAX_MESSAGES), $mode, $legacyCategory, $businessContext];
-    }
-
-    private function requestId(): string
-    {
-        try {
-            return 'req_' . bin2hex(random_bytes(12));
-        } catch (Throwable $exception) {
-            return 'req_' . hash('sha256', uniqid('', true));
-        }
+        return [
+            $message,
+            array_slice($conversation, -ApiContract::MAX_CONVERSATION_MESSAGES),
+            $mode,
+            $legacyCategory,
+            $businessContext,
+        ];
     }
 }

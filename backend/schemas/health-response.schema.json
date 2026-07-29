@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tijarat AI health response",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "status", "checks", "request_id"],
+      "properties": {
+        "success": { "const": true },
+        "status": { "const": "ready" },
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["configuration", "knowledge", "storage", "ai_provider"],
+          "properties": {
+            "configuration": { "const": "ready" },
+            "knowledge": { "const": "ready" },
+            "storage": { "const": "ready" },
+            "ai_provider": { "const": "configured" }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "status", "error", "code", "request_id"],
+      "properties": {
+        "success": { "const": false },
+        "status": { "const": "configuration_incomplete" },
+        "error": { "type": "string", "minLength": 1 },
+        "code": { "$ref": "api-common.schema.json#/$defs/error_code" },
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "error", "code", "request_id"],
+      "properties": {
+        "success": { "const": false },
+        "error": { "type": "string", "minLength": 1 },
+        "code": { "$ref": "api-common.schema.json#/$defs/error_code" },
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" }
+      }
+    }
+  ]
+}

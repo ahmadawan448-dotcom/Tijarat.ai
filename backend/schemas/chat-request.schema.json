@@ -4,6 +4,53 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["message"],
+  "allOf": [
+    {
+      "if": {
+        "required": ["mode"],
+        "properties": {
+          "mode": { "const": "business_analysis" }
+        }
+      },
+      "then": {
+        "properties": {
+          "message": { "minLength": 20, "maxLength": 1500 }
+        }
+      },
+      "else": {
+        "properties": {
+          "message": { "maxLength": 1000 }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["business_category"],
+        "properties": {
+          "business_category": { "type": "string" }
+        }
+      },
+      "then": {
+        "required": ["mode"],
+        "properties": {
+          "mode": { "const": "business_analysis" },
+          "business_category": {
+            "enum": [
+              "Real Estate",
+              "Ecommerce",
+              "Restaurant",
+              "Retail Store",
+              "Professional Services",
+              "Education",
+              "Healthcare",
+              "Logistics",
+              "Other Business"
+            ]
+          }
+        }
+      }
+    }
+  ],
   "properties": {
     "mode": { "enum": ["chat", "business_analysis"] },
     "message": { "type": "string", "minLength": 1, "maxLength": 1500 },

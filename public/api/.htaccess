@@ -1,5 +1,11 @@
 Options -Indexes -MultiViews
 
+RewriteEngine On
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ not-found.php [L]
+
 <IfModule mod_authz_core.c>
   <FilesMatch "^bootstrap\.php$">
     Require all denied

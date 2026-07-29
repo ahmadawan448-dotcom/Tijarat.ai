@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tijarat AI chat response",
+  "$defs": {
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "range",
+        "basis",
+        "conditional",
+        "initial_estimate",
+        "knowledge_status",
+        "disclaimer"
+      ],
+      "properties": {
+        "range": { "type": "string", "maxLength": 60 },
+        "basis": { "type": "string", "maxLength": 240 },
+        "conditional": { "const": true },
+        "initial_estimate": { "const": true },
+        "knowledge_status": { "enum": ["verified", "draft", "needs_review"] },
+        "disclaimer": { "type": "string", "maxLength": 240 }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent",
+        "conversation_stage",
+        "language",
+        "business_context",
+        "recommended_services",
+        "timeline",
+        "suggested_questions",
+        "suggested_replies",
+        "show_lead_form",
+        "handoff_recommended"
+      ],
+      "properties": {
+        "intent": { "type": "string", "maxLength": 80 },
+        "conversation_stage": {
+          "enum": [
+            "business_discovery",
+            "problem_confirmation",
+            "priority_recommendation",
+            "workflow_clarification",
+            "solution_summary",
+            "implementation_options",
+            "lead_handoff"
+          ]
+        },
+        "language": { "enum": ["english", "urdu", "roman_urdu", "mixed"] },
+        "business_context": { "$ref": "business-context.schema.json" },
+        "recommended_services": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "reason", "phase"],
+            "properties": {
+              "id": { "type": "string", "maxLength": 100 },
+              "name": { "type": "string", "maxLength": 100 },
+              "reason": { "type": "string", "maxLength": 240 },
+              "phase": { "enum": ["current", "future"] }
+            }
+          }
+        },
+        "timeline": {
+          "oneOf": [{ "$ref": "#/$defs/timeline" }, { "type": "null" }]
+        },
+        "suggested_questions": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string", "maxLength": 160 }
+        },
+        "suggested_replies": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "type": "string", "maxLength": 100 }
+        },
+        "show_lead_form": { "type": "boolean" },
+        "handoff_recommended": { "type": "boolean" }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "message", "meta", "request_id"],
+      "properties": {
+        "success": { "const": true },
+        "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "meta": { "$ref": "#/$defs/meta" },
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["success", "error", "code", "request_id"],
+      "properties": {
+        "success": { "const": false },
+        "error": { "type": "string", "minLength": 1 },
+        "code": { "$ref": "api-common.schema.json#/$defs/error_code" },
+        "request_id": { "$ref": "api-common.schema.json#/$defs/request_id" }
+      }
+    }
+  ]
+}
